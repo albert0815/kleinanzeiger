@@ -229,25 +229,33 @@ async def download_ids(chat_id: int, ad_ids: list[str]) -> BotResult:
     return await run_bot(chat_id, "download", f"--ads={','.join(ad_ids)}")
 
 
-FIELDS_PREFIX = "CATEGORY_FIELDS_JSON "
+def _parse_fields(output: str) -> list[dict] | None:
+    """The `fields` command prints the fields as an indented JSON array after the log lines."""
+    import json
+
+    lines = _ANSI.sub("", output).splitlines()
+    start = next((i for i, l in enumerate(lines) if l.strip() in ("[", "[]")), None)
+    if start is None:
+        return None
+    try:
+        fields, _ = json.JSONDecoder().raw_decode("\n".join(lines[start:]))
+    except ValueError:
+        return None
+    return fields if isinstance(fields, list) else None
 
 
 async def category_fields(chat_id: int, category: str) -> list[dict]:
-    """Fields of a category via the patched `fields` command. Never submits."""
-    import json
-
+    """Fields of a category via the bot's `fields` command. Never submits."""
     result = await run_bot(chat_id, "fields", f"--category={category}", timeout=300)
-    line = next(
-        (l for l in _ANSI.sub("", result.output).splitlines() if l.startswith(FIELDS_PREFIX)), None
-    )
-    if result.returncode != 0 or line is None:
+    fields = _parse_fields(result.output) if result.returncode == 0 else None
+    if fields is None:
         log.error("[chat=%d] fields failed (rc=%d):\n%s", chat_id, result.returncode, result.output)
         reasons = failure_reasons(result.output)
         raise BotFailure(
             classify_failure(result.output),
             next(iter(reasons.values()), "Die Felder der Kategorie konnten nicht gelesen werden."),
         )
-    return json.loads(line[len(FIELDS_PREFIX):])["fields"]
+    return fields
 
 
 _FIELD_ERROR = re.compile(r"(?P<label>[^;:\[\]]+?) \[(?P<key>[\w.]+)\]: (?P<message>[^;]+)")

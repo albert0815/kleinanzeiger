@@ -130,7 +130,7 @@ You are told once about new differences and once when access fails or recovers.
 
 ## Category fields
 
-`kleinanzeigen-bot` is built with a `fields` command (see `scripts/patch_category_fields_command.py`):
+`kleinanzeigen-bot` has a `fields` command:
 `kleinanzeigen-bot fields --category=<name or id>` selects the category in the ad form and prints its
 fields with required flag and options, without submitting. Drafts use it to fill in fields such as
 "Typ" or "Größe"; results are cached per category for 30 days in `<base>/.category-fields.json`.
