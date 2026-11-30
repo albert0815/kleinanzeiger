@@ -103,7 +103,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(bot_runner.field_problems("Failed to start browser"), [])
 
     def test_fields_command_output(self):
-        output = 'noise\n\x1b[0mCATEGORY_FIELDS_JSON {"category": "x", "fields": [{"key": "a.b"}]}\n'
+        output = 'noise [x]\n\x1b[0m[\n  {\n    "key": "a.b"\n  }\n]\n'
         with mock.patch.object(bot_runner, "run_bot", mock.AsyncMock(return_value=bot_runner.BotResult(0, output))) as run:
             self.assertEqual(asyncio.run(bot_runner.category_fields(CHAT, "210/217/zubehoer")), [{"key": "a.b"}])
         self.assertEqual(run.await_args.args[1:], ("fields", "--category=210/217/zubehoer"))

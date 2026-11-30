@@ -10,7 +10,7 @@
 FROM python:3.12-slim AS kleinanzeigen-bot-build
 
 # Pinned on purpose; update it deliberately after testing a newer upstream commit.
-ARG KLEINANZEIGEN_BOT_REF=2687db605f1b6d1aae5b11320deb6a3667bd9aaa
+ARG KLEINANZEIGEN_BOT_REF=9a72513c8b64ad62534ca4562c3a30a8d3e9db8a
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git binutils build-essential ca-certificates \
@@ -23,19 +23,12 @@ RUN pip install --no-cache-dir pdm \
     && git -C /opt/kleinanzeigen-bot-src checkout --detach FETCH_HEAD
 
 COPY scripts/patch_nodriver_connect_timeout.py /opt/patch_nodriver_connect_timeout.py
-# Adds a `fields` command and names fields in form errors; see the script.
-COPY scripts/patch_category_fields_command.py /opt/patch_category_fields_command.py
-COPY bot-patches/ /opt/bot-patches/
-COPY scripts/test_fields_command.py /opt/test_fields_command.py
 
 WORKDIR /opt/kleinanzeigen-bot-src
 # `pdm install` runs kleinanzeigen-bot's own post_install hook
 # (scripts/fix_nodriver.py) first; our extra patch is applied on top of that.
 RUN pdm install -v \
     && pdm run python /opt/patch_nodriver_connect_timeout.py \
-    && python /opt/patch_category_fields_command.py /opt/bot-patches \
-    && cp /opt/test_fields_command.py tests/unit/ \
-    && pdm run pytest -q -p no:cacheprovider --no-cov tests/unit/test_fields_command.py \
     && pdm run compile \
     && ./dist/kleinanzeigen-bot --help
 
